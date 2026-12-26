@@ -1,0 +1,114 @@
+@base = http://127.0.0.1:8080
+
+### Application health
+GET {{base}}/api/health
+
+### Summary
+GET {{base}}/api/tickets/summary
+
+### List all tickets
+GET {{base}}/api/tickets?page=0&size=10
+
+### Filter tickets
+GET {{base}}/api/tickets?status=OPEN&priority=HIGH
+
+### Search (case-insensitive)
+GET {{base}}/api/tickets?search=wifi
+
+### Create an open ticket
+# @name create
+POST {{base}}/api/tickets
+Content-Type: application/json
+
+{
+  "title": "Cannot connect to VPN",
+  "description": "The client shows a connection timeout when attempting to sign in.",
+  "requesterEmail": "student@example.com",
+  "category": "NETWORK",
+  "priority": "HIGH"
+}
+
+### Get the created ticket (VS Code REST Client response variable)
+GET {{base}}/api/tickets/{{create.response.body.$.id}}
+
+### Update the created ticket
+PUT {{base}}/api/tickets/{{create.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "title": "VPN connection timeout",
+  "description": "The connection consistently times out after a software update.",
+  "requesterEmail": "student@example.com",
+  "category": "NETWORK",
+  "priority": "URGENT"
+}
+
+### Assign the created ticket
+PATCH {{base}}/api/tickets/{{create.response.body.$.id}}/assign
+Content-Type: application/json
+
+{
+  "assigneeEmail": "agent@example.com"
+}
+
+### Start work
+PATCH {{base}}/api/tickets/{{create.response.body.$.id}}/status
+Content-Type: application/json
+
+{
+  "status": "IN_PROGRESS"
+}
+
+### Resolve
+PATCH {{base}}/api/tickets/{{create.response.body.$.id}}/status
+Content-Type: application/json
+
+{
+  "status": "RESOLVED"
+}
+
+### Close
+PATCH {{base}}/api/tickets/{{create.response.body.$.id}}/status
+Content-Type: application/json
+
+{
+  "status": "CLOSED"
+}
+
+### Demonstrate validation error (400)
+POST {{base}}/api/tickets
+Content-Type: application/json
+
+{
+  "title": "",
+  "description": "short",
+  "requesterEmail": "not-an-email",
+  "priority": "HIGH"
+}
+
+### Demonstrate missing ticket (404)
+GET {{base}}/api/tickets/999999
+
+### Demonstrate invalid lifecycle transition (409) after closing
+PATCH {{base}}/api/tickets/{{create.response.body.$.id}}/status
+Content-Type: application/json
+
+{
+  "status": "OPEN"
+}
+
+### Create a temporary OPEN ticket specifically for deletion
+# @name createTemporary
+POST {{base}}/api/tickets
+Content-Type: application/json
+
+{
+  "title": "Temporary deletion test",
+  "description": "Created solely to demonstrate the DELETE endpoint safely.",
+  "requesterEmail": "tester@example.com",
+  "category": "OTHER",
+  "priority": "LOW"
+}
+
+### DELETE temporary test ticket
+DELETE {{base}}/api/tickets/{{createTemporary.response.body.$.id}}
